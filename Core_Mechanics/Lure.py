@@ -2,10 +2,14 @@ import time
 class Lure:
     def __init__(self,lure):
         self.lure = lure
-    def lure_calc(self):
+        self.elapsed = 0.0
+    def wait_time(self):
         if self.lure >= 100:
-            return True
-        else:
-            remaining_lure = 100 - self.lure
-            time.sleep(remaining_lure/5)
-            return True
+            return 0.0
+        return (100-self.lure)/5
+    def start(self):
+        self.elapsed = 0.0
+
+    def update(self,dt):
+        self.elapsed+= dt
+        return self.elapsed >= self.wait_time()
