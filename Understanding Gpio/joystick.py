@@ -1,8 +1,12 @@
 
+from random import choice, uniform
 from time import sleep
 from smbus2 import SMBus
-from gpiozero import Button,LED
-up,down,left,right = LED(5),LED(6),LED(13),LED(19)
+from gpiozero import Button, LED
+
+up, down, left, right = LED(5), LED(6), LED(13), LED(26)
+moves = []
+ready = True
 
 ADDR = 0x4B
 button = Button(17)  # internal pull-up, pressed = low
@@ -29,6 +33,25 @@ with SMBus(1) as bus:
         left.value = x < -0.3
         right.value = x > 0.3
         if y == 0.00:
-            y = abs(y)
+            y = abs(y)  # avoid printing -0.00
+
+        pushed = [n for n, led in zip(['up', 'down', 'left', 'right'],
+                                      [up, down, left, right]) if led.is_lit]
+        if not pushed:
+            ready = True  # stick centred: accept the next push
+        elif ready and len(pushed) == 1:
+            ready = False  # one move per push
+            moves = (moves + pushed)[-3:]
+            if moves == ['up', 'up', 'left']:
+                moves = []
+                down.off()
+                right.off()
+                for _ in range(30):
+                    up.value = choice([True, False])
+                    left.value = choice([True, False])
+                    sleep(uniform(0.05, 0.15))
+                up.off()
+                left.off()
+
         print(f"x={x:+.2f}  y={y:+.2f}  button={button.is_pressed}")
         sleep(0.05)
